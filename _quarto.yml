@@ -1,0 +1,12 @@
+title: "THE RISING COST OF THE AMERICAN DREAM"
+
+format:
+  html:
+    theme: minty
+    toc: true
+    code-fold: true
+
+jupyter: python3
+
+execute:
+  echo: false

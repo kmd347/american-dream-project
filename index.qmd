@@ -1,0 +1,212 @@
+---
+title: "The Rising Cost of the American Dream"
+jupyter: python3
+---
+# 📊 Introduction
+This project analyzes how housing, tuition, healthcare and inflation have changed relative to income growth in the United States. 
+
+```{python}
+import pandas as pd 
+import numpy as np 
+import plotly.express as px
+import plotly.graph_objects as go
+
+income = pd.read_csv("data/income.csv")
+tuition = pd.read_csv("data/tuition.csv")
+home = pd.read_csv("data/home_prices.csv")
+healthcare = pd.read_csv("data/healthcare.csv")
+cpi = pd.read_csv("data/cpi.csv")
+
+#renaming the columns
+income.columns = ["DATE", "income"]
+home.columns = ["DATE", "home"]
+tuition.columns = ["DATE", "tuition"]
+healthcare.columns = ["DATE", "healthcare"]
+cpi.columns = ["DATE", "cpi"]
+
+#converting dates
+for df in [income, home, tuition, healthcare, cpi]:
+    df["DATE"] = pd.to_datetime(df["DATE"])
+    
+#merging the data
+merged = income.merge(home, on="DATE", how="outer")
+merged = merged.merge(tuition, on="DATE", how="outer")
+merged = merged.merge(healthcare, on="DATE", how="outer")
+merged = merged.merge(cpi, on="DATE", how="outer")
+
+#sorting + filling missing values
+merged = merged.sort_values("DATE")
+merged = merged.ffill()
+
+#keeping data from 1960s on 
+merged = merged[merged["DATE"].dt.year >= 1960]
+
+#normalzing 
+columns = ["income", "home", "tuition", "healthcare"]
+
+for col in columns:
+    first_value = merged[col].dropna().iloc[0]
+    merged[f"{col}_index"] = (merged[col] / first_value) * 100
+
+
+```
+
+# 📈 Main Comparison
+This figure seeks to compare indexed growth in income, housing and healthcare costs over time. While income has increased gradually since 1960, housing and healthcare costs have risen far quicker. This phenomenon suggests that many essential expenses have become less affordable for the average American household today. 
+```{python}
+#making the main comparison chart
+fig = go.Figure()
+
+fig.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["income_index"],
+    mode="lines",
+    name="Income",
+    line=dict(color="#1D4E89", width=4, dash="dash")
+))
+
+fig.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["home_index"],
+    mode="lines",
+    name="Home Prices",
+    line=dict(color="#2A9D8F", width=4)
+))
+
+fig.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["healthcare_index"],
+    mode="lines",
+    name="Healthcare",
+    line=dict(color="#90E0EF", width=4)
+))
+
+fig.update_layout(
+    title="The Rising Cost of the American Dream",
+    xaxis_title="Year",
+    yaxis_title="Indexed Growth (1960 = 100)",
+    template="simple_white",
+    height=700,
+    yaxis=dict(range=[90, 250])
+)
+
+fig.show()
+
+```
+
+# 🏠 Housing vs. Income
+Housing prices increased subsantially quicker that income growth across the period that was explored. The gap widened especially after the late 1990s: this indicates that home ownership has indeed become increasingly difficult for many Americans. 
+```{python}
+fig2 = go.Figure() 
+
+fig2.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["income_index"],
+    mode="lines",
+    name="Income",
+    line=dict(color="#1D4E89", width=4)
+))
+
+fig2.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["home_index"],
+    mode="lines",
+    name="Home Prices",
+    line=dict(color="#2A9D8F", width=4)
+))
+
+fig2.update_layout(
+    title="Housing Costs Have Outpaced Income Growth",
+    xaxis_title="Year",
+    yaxis_title="Indexed Growth",
+    template="simple_white",
+    height=600
+)
+
+fig2.show()
+
+```
+
+# 🎓 Tuition vs. Income
+College tuition experienced the sharpest growth among the categories which were analyzed. Although incomes increased slowly over time, tuition costs accelerated rapidly which contributed to higher student debt and concerns regarding affordability. 
+```{python}
+#tuition vs. income 
+fig3 = go.Figure() 
+
+fig3.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["income_index"],
+    mode="lines",
+    name="Income",
+    line=dict(color="#1D4E89", width=4)
+))
+
+
+fig3.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["tuition"],
+    mode="lines",
+    name="College Tuition",
+    line=dict(color="#2A9D8F", width=4)
+))
+
+fig3.update_layout(
+    title="College Tuition Has Grown Faster Than Income",
+    xaxis_title="Year",
+    yaxis_title="Indexed Growth",
+    template="simple_white",
+    plot_bgcolor="white",
+    paper_bgcolor="white",
+    font=dict(color="#1f1f1f"),
+    height=600
+)
+
+fig3.show()
+```
+
+# 💵 Inflation vs. Income
+Inflation has been shown to steadily reduce purchasing power over time. Even as wages increased it seems that rising consumer prices limited how much households could actually afford. 
+```{python}
+#inflation vs. income 
+fig4 = go.Figure() 
+
+fig4.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["income_index"],
+    mode="lines",
+    name="Income",
+    line=dict(width=4)
+))
+
+fig4.add_trace(go.Scatter(
+    x=merged["DATE"],
+    y=merged["cpi"],
+    mode="lines",
+    name="Consumer Price Index (Inflation)",
+    line=dict(width=4)
+))
+
+fig4.update_layout(
+    title="Inflation Has Reduced Purchasing Power",
+    xaxis_title="Year",
+    yaxis_title="Indexed Growth",
+    template="simple_white",
+    colorway=["#1D4E89", "#2A9D8F", "#4CAF50"],
+    plot_bgcolor="white",
+    paper_bgcolor="white",
+    font=dict(color="#1f1f1f"),
+    height=600
+)
+
+fig4.show()
+```
+
+# 📌 Conclusion
+Overall, the analysis demonstrates that major living expenses in the US have grown faster than income over time. Housing, healthcare, tuition and inflation have all contributed to reduced affordability, which makes it harder for Americans to maintain financial stability.
+
+For this project, I chose a clean and straightforward design approach so the data itself would remain the primary focus. Simple visualizations can often communicate trends more clearly and make the overall story easier for readers to follow and interpret.
+
+# 📚 References
+- Federal Reserve Economic Data (FRED)
+- U.S. Bureau of Labor Statistics (BLS)
+- U.S. Census Bureau
